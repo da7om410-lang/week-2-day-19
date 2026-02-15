@@ -1,0 +1,38 @@
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import PowerTransformer
+from google.colab import files
+import os
+
+print("ارفع ملف day19_transform.csv من جهازك...")
+uploaded = files.upload()  
+
+filename = list(uploaded.keys())[0]
+print("تم الرفع، اسم الملف:", filename)
+
+df = pd.read_csv(filename)
+spend = df['spend']
+
+print("\nأول 5 قيم من العمود الأصلي spend:")
+print(spend.head())
+spend_log1p = np.log1p(spend)
+
+spend_sqrt = np.sqrt(spend)
+
+pt = PowerTransformer(method='yeo-johnson')
+spend_yeo = pt.fit_transform(spend.to_frame())[:, 0]
+
+summary = pd.DataFrame({
+    'stat': ['mean', 'std', 'min', '25%', '50%', '75%', 'max'],
+    'original': spend.describe()[['mean','std','min','25%','50%','75%','max']].values,
+    'log1p': spend_log1p.describe()[['mean','std','min','25%','50%','75%','max']].values,
+    'sqrt': spend_sqrt.describe()[['mean','std','min','25%','50%','75%','max']].values,
+    'yeo_johnson': pd.Series(spend_yeo).describe()[['mean','std','min','25%','50%','75%','max']].values,
+})
+
+print("\nSummary statistics before/after transformations:")
+print(summary)
+
+output_name = "day19_summary.csv"
+summary.to_csv(output_name, index=False)
+print(f"\nتم حفظ الملخّص في الملف: {output_name}")
